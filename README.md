@@ -36,14 +36,18 @@ Including an example of how to use your role (for instance, with variables passe
       hosts: localhost
       gather_facts: false
       roles:
-         - philippebureau.avd_netbox_interfaces_importer
+         - avd_netbox_interfaces_importer
+      # those can be entered in defaults/main.yml instead of the playbook
       vars:
         netbox_url: "https://oohv9917.cloud.netboxapp.com"
         netbox_token: "{{vault_netbox_token}}"
         target_tag: avd_import
         file_output: "../inventory/DataCenter/group_vars/CONNECTED_ENDPOINTS/netbox_import.yml"
         
+Installation
+------------
 
+ansible-galaxy role install git+https://github.com/philippebureau/avd_netbox_interface_importer.git
 
 License
 -------
