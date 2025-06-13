@@ -1,6 +1,8 @@
 AVD Netbox interfaces importer
 =========
 
+This role is meant as an example or starting point to integrate Netbox with AVD.
+
 This role allows to pull interfaces data in AVD from netbox.
 
 Port-channel are supported.  Make sure to assign your tag defined with the `target_tag` variable to the Port-Channel and member interfaces.
