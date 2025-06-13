@@ -7,21 +7,70 @@ The following fields MUST be defined in Netbox interfaces
   untagged VLAN or tagged VLANs
 #}
 {%  if netbox_interfaces is defined and netbox_interfaces|length > 0 %}
+{%  set po_dict = [] %}
+{%  set po_data = [] %}
+{%  set children_dict = [] %}
 netbox_import:
 {%    for values in netbox_interfaces %}
+{%      if values['value']['lag'] == none and 'port-channel' not in values['value']['name']|lower %}
   - switches: [ {{values['value']['device']['name']}} ]
     switch_ports: [ {{values['value']['name']}} ]
     description: "{{values['value']['description']}}"
-{%      if values['value']['mode']['value'] == 'tagged' %}
+{%          if values['value']['mode']['value'] == 'tagged' %}
     mode: trunk
-{%        set tagged_vlans = []%}
-{%        for vlan in values['value']['tagged_vlans'] %}
-{%          set tagged_vlans = tagged_vlans.append(vlan['vid']) %}
-{%        endfor %}
+{%            set tagged_vlans = []%}
+{%            for vlan in values['value']['tagged_vlans'] %}
+{%              set tagged_vlans = tagged_vlans.append(vlan['vid']) %}
+{%            endfor %}
     vlans: {{tagged_vlans | join(',')}}
-{%      elif values['value']['mode']['value'] == 'access' %}
+{%          elif values['value']['mode']['value'] == 'access' %}
     mode: access
     vlans: {{values['value']['untagged_vlan']['vid']}}
+{%          endif %}
+{%      elif 'port-channel' in values['value']['name']|lower %}
+{%        set po_dict = po_dict.append(values) %}
+{%      else %}
+{%        set children_dict = children_dict.append(values)%}
 {%      endif %}
 {%    endfor %}
-{% endif %}
+{%    for values in po_dict %}
+{# {%      if 'port-channel' in values['value']['name']|lower %} #}
+{%      set po_data = po_data.append({
+        'interface': values['value']['name'],
+        'description': values['value']['description'],
+        'mode': values['value']['mode']['value'],
+        'untagged_vlan': values['value']['untagged_vlan']['vid']|default([]),
+        'tagged_vlans': values['value']['tagged_vlans']|default([]),
+        'children': [],
+        'ports': []
+        }) %}
+{%    endfor %}
+{%    for values in children_dict %}
+{%      for entries in po_data %}
+{%        if entries['interface'] == values['value']['lag']['name'] %}
+{%          do entries['children'].append(values['value']['device']['name']) %}
+{%          do entries['ports'].append(values['value']['name']) %}
+{%        endif %}
+{%      endfor %}
+{%    endfor %}
+{%    for values in po_data %}
+
+  - switches: {{values['children']}}
+    switch_ports: {{values['ports']}}
+    description: "{{values['description']}}"
+{%          if values['mode'] == 'tagged' %}
+    mode: trunk
+{%            set tagged_vlans = []%}
+{%            for vlan in values['tagged_vlans'] %}
+{%              set tagged_vlans = tagged_vlans.append(vlan['vid']) %}
+{%            endfor %}
+    vlans: {{tagged_vlans | join(',')}}
+{%          elif values['mode'] == 'access' %}
+    mode: access
+    vlans: {{values['untagged_vlan']}}
+{%          endif %}
+    port_channel:
+      mode: active
+      channel_id: "{{values['interface'].split('Channel')[1]}}"
+{%    endfor %}
+{%  endif %}
