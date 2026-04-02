@@ -48,8 +48,8 @@ netbox_import:
 {%    for values in children_dict %}
 {%      for entries in po_data %}
 {%        if entries['interface'] == values['value']['lag']['name'] %}
-{%          do entries['children'].append(values['value']['device']['name']) %}
-{%          do entries['ports'].append(values['value']['name']) %}
+{%          set _ = entries['children'].append(values['value']['device']['name']) %}
+{%          set _ = entries['ports'].append(values['value']['name']) %}
 {%        endif %}
 {%      endfor %}
 {%    endfor %}
